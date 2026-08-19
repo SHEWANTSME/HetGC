@@ -11,7 +11,6 @@ build/
 .ipynb_checkpoints/
 .pytest_cache/
 .vscode/
-*.log
 .DS_Store
 
 # Large dataset files
@@ -21,6 +20,3 @@ data/*/processed/*.pt
 data/*/raw/*.csv
 data/*/raw/*.gz
 data/*/*/processed/
-
-# Per-run logs (text logs, not results)
-logs/student_test_log/*/*.log
