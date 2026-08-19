@@ -1,0 +1,29 @@
+\begin{tabular}{llcccccc}
+\toprule
+Dataset & Comp & Random & Herding & GCond & DosCond & Ours (best) & Δ vs best BL \\
+\midrule
+squirrel & 0.01 & 26.76 ± 1.64 & 25.83 ± 2.49 & 25.88 ± 0.79 & 26.49 ± 0.51 & \textbf{34.95 ± 0.33 (spec_het+spec)} & \textbf{+8.19} \\
+squirrel & 0.05 & 26.48 ± 1.74 & 26.59 ± 1.07 & \textbf{27.40 ± 1.25} & 26.60 ± 1.03 & 26.28 ± 0.59 (spec_het+spec) & -1.11 \\
+squirrel & 0.10 & 28.02 ± 1.34 & 27.14 ± 1.31 & 26.74 ± 2.15 & 27.22 ± 0.89 & \textbf{32.08 ± 0.31 (spec_het+spec)} & \textbf{+4.06} \\
+\midrule
+chameleon & 0.01 & 25.34 ± 1.46 & 24.95 ± 1.60 & 31.38 ± 0.99 & 31.76 ± 0.87 & \textbf{34.25 ± 0.39 (spec_het+spec)} & \textbf{+2.49} \\
+chameleon & 0.05 & 35.40 ± 2.64 & 28.84 ± 1.31 & 38.29 ± 2.94 & \textbf{38.31 ± 1.92} & 33.02 ± 0.12 (spec_het+spec) & -5.29 \\
+chameleon & 0.10 & 36.24 ± 2.45 & 30.38 ± 2.25 & 40.85 ± 2.23 & 40.44 ± 1.77 & \textbf{47.81 ± 0.54 (spec_het+spec)} & \textbf{+6.96} \\
+\midrule
+actor & 0.01 & 25.31 ± 1.15 & 26.28 ± 1.18 & 29.24 ± 0.84 & 28.95 ± 0.81 & \textbf{33.37 ± 0.23 (spec_het+spec)} & \textbf{+4.13} \\
+actor & 0.05 & 26.54 ± 0.42 & 27.64 ± 0.77 & 29.56 ± 0.92 & 29.92 ± 1.32 & \textbf{32.50 ± 0.52 (spec_het+spec)} & \textbf{+2.58} \\
+actor & 0.10 & 28.64 ± 0.90 & 28.16 ± 0.64 & 29.90 ± 0.57 & 29.43 ± 0.57 & \textbf{31.36 ± 0.41 (spec_het+spec)} & \textbf{+1.45} \\
+\midrule
+wisconsin & 0.05 & 55.17 ± 2.06 & 56.35 ± 1.92 & 47.69 ± 3.21 & 49.77 ± 7.47 & \textbf{62.75 ± 0.00 (spec_het+spec)} & \textbf{+6.40} \\
+wisconsin & 0.10 & 57.61 ± 1.99 & 58.98 ± 1.49 & 55.69 ± 4.87 & 56.55 ± 2.56 & \textbf{63.14 ± 0.88 (spec_het+spec)} & \textbf{+4.16} \\
+wisconsin & 0.20 & 59.53 ± 2.55 & 60.67 ± 3.04 & 58.47 ± 2.27 & 58.67 ± 4.62 & \textbf{62.75 ± 0.00 (spec_het+spec)} & \textbf{+2.08} \\
+\midrule
+cora & 0.01 & 39.85 ± 5.43 & 44.22 ± 4.64 & 46.07 ± 8.95 & 62.57 ± 4.80 & \textbf{88.00 ± 0.40 (spec_het+spec)} & \textbf{+25.43} \\
+cora & 0.05 & 39.85 ± 5.43 & 44.22 ± 4.64 & 46.07 ± 8.95 & 62.57 ± 4.80 & \textbf{88.02 ± 0.33 (spec_het+spec)} & \textbf{+25.45} \\
+cora & 0.10 & 46.52 ± 4.51 & 56.00 ± 3.06 & 66.25 ± 15.02 & 75.66 ± 3.02 & \textbf{88.56 ± 0.38 (spec_het+spec)} & \textbf{+12.90} \\
+\midrule
+citeseer & 0.01 & 35.73 ± 5.89 & 38.42 ± 3.71 & 50.96 ± 17.82 & 40.83 ± 3.95 & \textbf{78.42 ± 0.31 (spec_het+spec)} & \textbf{+27.46} \\
+citeseer & 0.05 & 35.73 ± 5.89 & 38.42 ± 3.71 & 50.96 ± 17.82 & 40.83 ± 3.95 & \textbf{71.96 ± 0.84 (spec_het+spec)} & \textbf{+21.00} \\
+citeseer & 0.10 & 43.23 ± 3.92 & 41.35 ± 1.41 & 52.16 ± 10.31 & 50.14 ± 8.90 & \textbf{77.24 ± 0.34 (spec_het+spec)} & \textbf{+25.08} \\
+\bottomrule
+\end{tabular}

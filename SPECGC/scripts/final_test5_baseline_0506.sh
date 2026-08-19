@@ -1,0 +1,124 @@
+#!/bin/bash
+################################################################################
+# final_test5_baseline_0506.sh
+#
+# [ASGC eval — GraphSlim baselines for Ch4 §4.6a robustness study]
+#
+# Methods (4): random, herding, gcond, doscond  (simgc 제외)
+# Datasets (6): cora, citeseer, squirrel, actor, chameleon, wisconsin
+# Seeds (5): 42, 100, 200, 300, 400
+# Comp rates: 0.01/0.05/0.10 (wisconsin: 0.05/0.10/0.20)
+#
+# Total: 4 × 6 × 3 × 5 = 360 runs
+#
+# Requires: graphslim/models/asgc.py (ASGC class) + config.py choice "ASGC".
+################################################################################
+
+set -e
+
+GRAPHSLIM_DIR="/workspaces/SPEC_GC_KJH97/GraphSlim"
+VENV="/workspaces/SPEC_GC_KJH97/graphslim_env"
+
+source "${VENV}/bin/activate"
+cd "${GRAPHSLIM_DIR}"
+
+METHODS=("random" "herding" "gcond" "doscond")
+SEEDS=(42 100 200 300 400)
+GPU_ID=${GPU_ID:-1}
+
+HIDDEN=64
+NLAYERS=2
+LR=0.01
+WD=0.0005
+EPOCHS=500
+
+TIMESTAMP=$(date +%m%d_%H%M)
+RESULTS_DIR="/workspaces/SPEC_GC_KJH97/SPECGC/logs/student_test_log/final_test5_baseline_${TIMESTAMP}"
+mkdir -p "${RESULTS_DIR}"
+SUMMARY_FILE="${RESULTS_DIR}/results.csv"
+echo "dataset,method,reduction_rate,seed,n_nodes_reduced,test_acc_mean,test_acc_std,condense_time_sec,total_time_sec,status" > "${SUMMARY_FILE}"
+
+GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'
+
+get_comp_rates() {
+    case "$1" in
+        wisconsin) echo "0.05 0.10 0.20";;
+        *)         echo "0.01 0.05 0.10";;
+    esac
+}
+
+DATASETS=("cora" "citeseer" "squirrel" "actor" "chameleon" "wisconsin")
+
+TOTAL=0
+for DS in "${DATASETS[@]}"; do
+    RATES=$(get_comp_rates "${DS}")
+    for RR in ${RATES}; do
+        for METHOD in "${METHODS[@]}"; do
+            for SEED in "${SEEDS[@]}"; do
+                TOTAL=$((TOTAL+1))
+            done
+        done
+    done
+done
+
+echo ""
+echo "============================================================"
+echo " FINAL Test 5 — Baseline + ASGC eval (Ch4 §4.6a)"
+echo "============================================================"
+echo "Datasets: ${DATASETS[@]}"
+echo "Methods:  ${METHODS[@]}"
+echo "Seeds:    ${SEEDS[@]}"
+echo "Eval:     ASGC (hidden=${HIDDEN}, K=${NLAYERS})"
+echo "Total:    ${TOTAL} runs"
+echo "Results:  ${SUMMARY_FILE}"
+echo "============================================================"
+
+CURRENT=0
+for DS in "${DATASETS[@]}"; do
+    RATES=$(get_comp_rates "${DS}")
+    for RR in ${RATES}; do
+        for METHOD in "${METHODS[@]}"; do
+            for SEED in "${SEEDS[@]}"; do
+                CURRENT=$((CURRENT+1))
+                LOG="${RESULTS_DIR}/${DS}_${METHOD}_r${RR}_s${SEED}.log"
+                echo -e "${CYAN}[${CURRENT}/${TOTAL}] ${DS} ${METHOD} r=${RR} s=${SEED}${NC}"
+
+                START_TIME=$(date +%s)
+                python graphslim/train_all.py \
+                    -D "${DS}" -M "${METHOD}" -R "${RR}" -S "${SEED}" \
+                    -G "${GPU_ID}" -V \
+                    --split fixed --eval_model ASGC \
+                    --hidden ${HIDDEN} --nlayers ${NLAYERS} \
+                    --lr ${LR} --weight_decay ${WD} --epochs ${EPOCHS} \
+                    > "${LOG}" 2>&1
+                ST=$?
+                END_TIME=$(date +%s)
+                TOTAL_TIME=$((END_TIME - START_TIME))
+
+                ACC_LINE=$(grep -oP "Test Mean Accuracy:\s*\K[0-9.]+\s*\+/-\s*[0-9.]+" "${LOG}" 2>/dev/null | tail -1)
+                ACC_MEAN=$(echo "${ACC_LINE}" | awk '{print $1}')
+                ACC_STD=$(echo "${ACC_LINE}" | awk '{print $3}')
+                N_REDUCED=$(grep -oP "actual reduced size:\K[0-9]+" "${LOG}" 2>/dev/null | tail -1)
+                CONDENSE_TIME=$(grep -oP "^Function Time:\s*\K[0-9.]+(?= s$)" "${LOG}" 2>/dev/null | head -1)
+                [ -z "${ACC_MEAN}" ] && ACC_MEAN="N/A"
+                [ -z "${ACC_STD}" ] && ACC_STD="N/A"
+                [ -z "${N_REDUCED}" ] && N_REDUCED="N/A"
+                [ -z "${CONDENSE_TIME}" ] && CONDENSE_TIME="N/A"
+
+                STATUS="SUCCESS"; [ ${ST} -ne 0 ] && STATUS="FAILED"
+                echo "    -> acc=${ACC_MEAN}+/-${ACC_STD}% n=${N_REDUCED} cond=${CONDENSE_TIME}s [${STATUS}]"
+                echo "${DS},${METHOD},${RR},${SEED},${N_REDUCED},${ACC_MEAN},${ACC_STD},${CONDENSE_TIME},${TOTAL_TIME},${STATUS}" >> "${SUMMARY_FILE}"
+            done
+        done
+    done
+done
+
+echo ""
+echo "============================================================"
+echo " FINAL Test 5 Baseline Complete"
+echo "============================================================"
+SUCCESS_CNT=$(grep -c ",SUCCESS$" "${SUMMARY_FILE}" || echo 0)
+FAILED_CNT=$(grep -c ",FAILED$" "${SUMMARY_FILE}" || echo 0)
+echo -e "${GREEN}  SUCCESS: ${SUCCESS_CNT}${NC}"
+echo "  FAILED:  ${FAILED_CNT}"
+echo "  CSV:     ${SUMMARY_FILE}"

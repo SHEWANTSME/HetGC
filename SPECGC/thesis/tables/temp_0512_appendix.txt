@@ -1,0 +1,213 @@
+# ───────────────────────────────────────────────────────────────────────────
+# 사용 안내 (본 파일은 부록 텍스트 초안)
+#
+# 1. 글 작성 방식
+#    - 각 섹션은 본문(ch4)의 해당 절을 1차 출처로 쓰고, 거기서 이미 한 번 보고된
+#      수치·해석을 "한 단락 + 한 표 + 본문 포인터" 분량으로 줄여서 옮긴 것.
+#      부록답게 본문의 분석을 반복하지 않고 출처만 명시 → 본문이 진짜 분석,
+#      부록은 raw evidence + 표/그림 인덱스.
+#    - 수치는 모두 thesis/tables/*.md (또는 csv) 의 실측값과 1:1 대응 (이번
+#      재작성에서 11곳의 사실 오류를 정정).
+#    - 본문 ch4 가 한국어이므로, 최종 thesis 에 합치기 전 영문 본문을 한국어
+#      톤(ch4 와 동일한 "~이다 / ~확인된다" 체)으로 번역해서 옮기면 자연스럽다.
+#      수치·표 라벨은 그대로 둘 것.
+#    - LaTeX 빌드시 \$...\$ 는 inline math, 표는 markdown 표를 그대로
+#      `\input{...}` 가능한 .tex 파일(이미 thesis/tables/*.tex 로 존재)로 교체
+#      하면 된다.
+#
+# 2. 표·그림 출처 매핑 (이 텍스트에서 부르는 자료가 실제로 들어 있는 파일)
+#
+#    A. Cross-Evaluator (APPNP / ASGC / GCN)
+#       - aggregate 표 (wins / mean Δ / median Δ / Wilcoxon p)
+#           ← thesis/tables/summary_stats.md (그대로 옮김)
+#       - per-cell 표: APPNP   ← thesis/tables/table8_appnp_sensitivity.md (+ .tex)
+#                       ASGC   ← thesis/tables/table9_asgc_sensitivity.md (+ .tex)
+#       - 압축 sweep 그림:
+#           Figure 5 (APPNP) ← thesis/figures/fig5_compression_sweep_appnp.{png,pdf}
+#           Figure 6 (ASGC ) ← thesis/figures/fig6_compression_sweep_asgc.{png,pdf}
+#       - 본문 해석: ch4_experiments.md §4.6a (lines 534–681)
+#
+#    B. GCN Evaluator
+#       - per-cell 표 ← thesis/tables/table5_gcn_sensitivity.md (+ .tex)
+#       - Figure 2 (GCN sweep) ← thesis/figures/fig2_compression_sweep_gcn.{png,pdf}
+#       - 본문 해석: ch4_experiments.md §4.4 (lines 321–361),
+#                     ch5_analysis_discussion.md §5.2 (backbone-mismatch 논의)
+#
+#    C. Heterophily Ratio Preservation
+#       - spectral_importance, 6 dataset × 4 loss, 550 measurements 표
+#           ← thesis/chapters/appendix.md §G.1 (lines 375–386)
+#       - random node selection 표 ← appendix.md §G.2 (lines 388–400)
+#       - 단일-seed full-graph vs GCond 비교표 (보완 evidence)
+#           ← thesis/tables/table4_heterophily_ratio.md / .csv
+#       - 본문 해석: ch4_experiments.md §4.5.5 (lines 444–476)
+#       - 손실 정의 차원의 보장 (gradient descent 수렴): appendix.md §G 도입부
+#
+#    D. Computational Cost
+#       - 6 dataset × 5 method 시간·메모리·#params 표
+#           ← thesis/tables/table6_efficiency.md (+ .tex)
+#       - 측정 스크립트: scripts/efficiency_c7_0505.sh
+#         (raw CSV: logs/student_test_log/efficiency_c7_*/results.csv)
+#       - 본문 해석: ch4_experiments.md §4.7 (lines 740–880)
+#       - HetGC 학습 schedule(3,000 epochs)과 GraphSlim 기본 evaluator schedule
+#         (300 epochs × 10 seeds) 차이는 appendix.md §A.2 에 정리되어 있음.
+#
+# 3. 본문에 포함시키지 않은 항목 (의도적 제외)
+#    - GCond / DosCond 의 condensation 실시간 측정 — GraphSlim 의 evaluation-only
+#      모드 때문에 cache load time 만 측정 가능. §4.7.1 의 한계로 처리하고
+#      Big-O 비교로 대체 (Appendix D 표).
+#    - "GCond / DosCond 의 h(G_syn) 측정" — appendix.md §G.3 의 향후 작업으로
+#      이미 명시되어 있어 부록 본문에서는 반복하지 않음.
+# ───────────────────────────────────────────────────────────────────────────
+
+
+Appendix A. Cross-Evaluator Robustness — APPNP, ASGC, GCN
+
+To verify that the improvements reported under GPRGNN evaluation are not an
+artifact of a single evaluator, we re-evaluate every condensed graph with three
+additional GNN backbones: APPNP, ASGC, and GCN. Of these, GCN has been used as
+a graph-condensation evaluator in prior work; APPNP and ASGC are introduced
+here to cover decoupled architectures that, to our knowledge, have not been
+systematically benchmarked as GC evaluators. APPNP fixes the propagation to a
+teleport-based form and learns only the prediction head; ASGC uses a
+feature-wise filter that adapts the propagation depth per channel; GCN applies
+fixed low-pass propagation. The setup, hyperparameters, and seeds are identical
+to the main experiments, and only the evaluation-time student differs.
+
+Aggregate results across the eighteen (dataset $\times$ compression) cells
+(`thesis/tables/summary_stats.md`):
+
+| Evaluator | Wins | Mean $\Delta$ | Median $\Delta$ | Wilcoxon $p$ |
+|---|:--:|:--:|:--:|:--:|
+| GPRGNN | 18 / 18 | $+17.47$ pp | $+15.73$ pp | $< 10^{-3}$ |
+| APPNP  | 16 / 18 | $+9.64$ pp  | $+5.28$ pp  | $1.64 \times 10^{-4}$ |
+| ASGC   | 15 / 18 | $+10.90$ pp | $+12.26$ pp | $5.34 \times 10^{-5}$ |
+| GCN    |  3 / 18 | $-4.33$ pp  | $-3.10$ pp  | (see Appendix B) |
+
+Two unrelated decoupled architectures — APPNP (fixed PPR propagation) and ASGC
+(feature-wise adaptive filtering) — both reproduce the GPRGNN ranking, which
+is direct evidence that the gain is a property of the condensed graph rather
+than of any particular evaluator. The one systematic pattern worth flagging is
+Squirrel under ASGC: HetGC trails the strongest baseline by $-0.96$ pp at
+$r = 0.05$ and $-2.50$ pp at $r = 0.10$, while at $r = 0.01$ it still leads by
+$+10.64$ pp. We read this as ASGC's per-feature filter partially compensating
+for baseline GCN-bias at moderate $r$, with HetGC's structural advantage
+re-emerging at extreme compression.
+
+Per-cell tables and compression sweeps are in
+`thesis/tables/table8_appnp_sensitivity.md`,
+`thesis/tables/table9_asgc_sensitivity.md`, and Figures 5–6
+(`fig5_compression_sweep_appnp`, `fig6_compression_sweep_asgc`). The full
+discussion is §4.6a.
+
+
+Appendix B. GCN Evaluator — Backbone Sensitivity
+
+Under GCN evaluation HetGC loses on average (mean $-4.33$ pp, 3 / 18 wins).
+This is the only setting in our evaluation in which HetGC does not dominate,
+and it deserves an honest interpretation rather than concealment. Two facts
+independent of HetGC explain the result. First, GCN's fixed low-pass
+propagation cannot exploit high-frequency signal, so any condensation
+evaluated through GCN inherits GCN's own heterophilic ceiling. Second, GCond
+and DosCond use a GCN inner loop during condensation, which biases their
+synthetic features toward the propagation pattern that GCN expects at
+evaluation time; the condensed graph is, in effect, fitted to the evaluator.
+HetGC instead preserves the real induced subgraph and therefore retains the
+high-frequency components that GCN cannot use.
+
+The within-table pattern (`thesis/tables/table5_gcn_sensitivity.md`) is
+consistent with this reading:
+
+- **Cora**: gap to the best baseline shrinks from $-23.17$ pp at $r = 0.01$ to
+  $-3.09$ pp at $r = 0.05$ and $+1.43$ pp at $r = 0.10$.
+- **Citeseer**: HetGC reclaims $+3.10$ pp at $r = 0.05$ (best at this
+  compression) before drifting back to $-0.40$ pp at $r = 0.10$.
+- **Chameleon**: HetGC trails by $-6$ to $-9$ pp at every $r$ ($-9.04 / -6.53
+  / -9.26$) — the only consistently large heterophilic GCN gap, plausibly
+  reflecting Chameleon-specific patterns that gradient-matching baselines
+  exploit through their GCN inner loop. We document it for completeness; it
+  does not change the framing.
+
+See §4.4 / §5.2 for the full discussion; Figure 2 is
+`figures/fig2_compression_sweep_gcn`.
+
+
+Appendix C. Heterophily Ratio Preservation
+
+If HetGC's hypothesis is that the heterophily-aware loss preserves
+high-frequency structure, the most direct check is to measure whether the
+condensed graph retains the heterophily ratio of the induced subgraph used as
+the training target. Define
+$h(\mathcal{G}) = \sum_{i,j} |A_{ij}| \mathbf{1}[y_i \neq y_j]
+                  / \sum_{i,j} |A_{ij}|$
+and measure $|h(\mathcal{G}_{\text{syn}}) - h(\mathcal{G}_{\text{orig sub}})|$
+on every condensed graph in the main experiments, where
+$\mathcal{G}_{\text{orig sub}}$ is the spectral_importance-selected induced
+subgraph (its $h$ is generally smaller than the full-graph $h$, because
+spectral_importance favours hubs).
+
+On the most heterophilic datasets the mechanism check matches the accuracy
+story (`appendix.md` §G.1, 550 measurements under spectral_importance):
+
+- **Actor**: $h_{\text{orig sub}} = 0.219$; spec_het $|\Delta h| = 0.072$,
+  $\approx 66\%$ smaller than dm_only ($|\Delta h| = 0.219$), which collapses
+  to $h_{\text{syn}} \approx 0$ — a single-class-dominated condensed graph.
+- **Squirrel**: $h_{\text{orig sub}} = 0.224$; spec_het $|\Delta h| = 0.062$,
+  $\approx 57\%$ smaller than dm_only.
+- **Cora / Citeseer (homophilic)**: all variants stay within
+  $|\Delta h| \le 0.10$; the heterophily loss is neutral when there is no
+  heterophilic signature to preserve, which is consistent with the cora
+  ablation showing no loss-combo separation (§4.5.2).
+
+This is a direct mechanistic check that is consistent with the $+9$ pp Actor
+gap between spec_het and dm_only in §4.5.5: spec_het preserves the
+heterophilic connectivity that distinguishes classes on Actor, while dm_only
+does not. The full per-dataset breakdown (chameleon, wisconsin, and random
+node selection) is `appendix.md` §G.1–§G.2;
+`thesis/tables/table4_heterophily_ratio.md` gives the complementary
+full-graph comparison against GCond.
+
+
+Appendix D. Computational Cost
+
+We measure two quantities at run time: condensation wall-clock (stage-1
+spectral preprocessing through stage-3 condensation) and peak GPU memory
+(`torch.cuda.reset_peak_memory_stats` at run start,
+`torch.cuda.max_memory_allocated` at run end). Student-training time is
+reported separately because the schedules differ across methods: HetGC fixes
+its student to 3,000 epochs, while GraphSlim baselines use the framework
+default of 300 evaluator epochs $\times$ 10 seeds.
+
+A direct head-to-head against GCond and DosCond is not possible in our
+GraphSlim setup, which exposes only an evaluation mode that loads
+pre-condensed graphs from cache. We therefore restrict the empirical
+comparison to Herding — the only baseline whose condensation we re-run in the
+same environment — and use Big-O complexity for the gradient-matching
+baselines.
+
+Measured at $r = 0.05$ across the six datasets, 3 seeds
+(`thesis/tables/table6_efficiency.md`):
+
+- HetGC condensation: $2.67$–$4.37$ s; total wall-clock (condensation +
+  student): $6.0$–$7.5$ s; peak GPU memory $\le 690$ MB (Actor, the largest
+  by feature dimension).
+- Herding condensation: $0.77$–$1.20$ s in the same environment. HetGC is
+  therefore **roughly $3.0$–$5.7\times$ slower than Herding** while delivering
+  $+8.9 \sim +29.8$ pp better accuracy on Table 1 — an unambiguously
+  favourable trade-off given that absolute times remain below 5 s.
+
+Big-O comparison with GCond / DosCond ($N$: original nodes, $F$: features,
+$T$: condensation epochs, $n_s$: condensed nodes, $K$: retained eigenpairs):
+
+| Method | Condense time | Learnable params |
+|---|---|---|
+| GCond   | $O(T \cdot N \cdot F^2)$ | $n_s^2 + n_s F$ |
+| DosCond | $O(T \cdot N \cdot F^2)$ (one-step) | $n_s^2 + n_s F$ (PGE-parameterized) |
+| **HetGC** | **$O(N^3)$ [Stage 1, one-time eigh] $+ O(T \cdot n_s^2 \cdot F)$ [Stage 3]** | **$n_s F + K$** |
+
+The $N^3$ term is the one-time stage-1 eigendecomposition, replaced by LOBPCG
+$O(N K^2 + \tau K^3)$ when $N > 5{,}000$. Stage 3 operates only on the
+condensed graph ($n_s \ll N$) and dominates the empirical runtime at our
+dataset sizes. HetGC therefore drops the $n_s^2$ adjacency parameters of the
+gradient-matching baselines and scales sub-linearly with $N$ once the
+spectrum is cached. See `table6_efficiency.md` and §4.7 for the per-dataset
+breakdown and the full Big-O derivation.

@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.ipynb_checkpoints/
+.pytest_cache/
+.vscode/
+*.log
+.DS_Store
+
+# Large dataset files
+dataset/ogbn_arxiv/raw/*.csv.gz
+dataset/ogbn_arxiv/processed/*.pt
+data/*/processed/*.pt
+data/*/raw/*.csv
+data/*/raw/*.gz
+data/*/*/processed/
+
+# Per-run logs (text logs, not results)
+logs/student_test_log/*/*.log

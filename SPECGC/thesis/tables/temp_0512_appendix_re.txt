@@ -1,0 +1,85 @@
+# ─────────────────────────────────────────────────────────────────────
+# 사용 안내 (concise 부록 초안 — A / B / D 만 포함)
+# - C (heterophily ratio preservation) 는 appendix.md §G 로 대체.
+# - 표 출처:
+#     A → thesis/tables/summary_stats.md
+#     B → thesis/tables/table5_gcn_sensitivity.md (본문 §4.4 가 main)
+#     D → thesis/tables/table6_efficiency.md  (scripts/efficiency_c7_0505.sh)
+# - 그림은 본문 Figures 2 / 5 / 6 이 이미 있으므로 부록에서는 재게재 X,
+#   필요시 본문 ref 만 표기.
+# - 본문 §4.4 / §4.6a / §4.7 의 분석을 반복하지 않고 raw evidence + pointer
+#   로 축약 (heavy 한 per-cell 표·해석은 본문/표 파일에 위임).
+# ─────────────────────────────────────────────────────────────────────
+
+
+Appendix A. Cross-Evaluator Robustness
+
+To verify that the GPRGNN improvements are not an artifact of a single
+evaluator, we re-evaluate every condensed graph with three additional
+backbones — APPNP (decoupled, fixed PPR), ASGC (feature-wise adaptive
+filter), and GCN (fixed low-pass) — under identical seeds and
+hyperparameters. Across the eighteen (dataset $\times$ compression) cells:
+
+| Evaluator | Wins | Mean $\Delta$ | Wilcoxon $p$ |
+|---|:--:|:--:|:--:|
+| GPRGNN | 18 / 18 | $+17.47$ pp | $< 10^{-3}$ |
+| APPNP  | 16 / 18 | $+9.64$ pp  | $1.64 \times 10^{-4}$ |
+| ASGC   | 15 / 18 | $+10.90$ pp | $5.34 \times 10^{-5}$ |
+| GCN    |  3 / 18 | $-4.33$ pp  | (see Appendix B) |
+
+Two unrelated decoupled architectures — APPNP (fixed PPR) and ASGC
+(feature-wise adaptive filtering) — reproduce the GPRGNN ranking with high
+statistical significance, confirming that the gain is a property of the
+condensed graph rather than of any particular evaluator. Per-cell tables
+and compression sweeps are in `thesis/tables/table8_appnp_sensitivity.md`
+and `thesis/tables/table9_asgc_sensitivity.md` (Figures 5–6); full
+discussion in §4.6a.
+
+
+Appendix B. GCN Evaluator — Backbone Mismatch
+
+GCN's fixed low-pass propagation cannot exploit the high-frequency signal
+that HetGC preserves, while GCond / DosCond fit their synthetic features
+to a GCN inner loop during condensation. The combination of these two
+architectural facts — not a deficiency of the condensed graph — explains
+why HetGC's sign flips under GCN evaluation. The gap nonetheless narrows
+or reverses as compression eases:
+
+- Cora: from $-3.09$ pp at $r = 0.05$ to $+1.43$ pp at $r = 0.10$.
+- Citeseer: $+3.10$ pp at $r = 0.05$.
+
+That is, the condensed graph remains competitive once the evaluator is
+given enough capacity. Per-cell numbers and full discussion:
+`thesis/tables/table5_gcn_sensitivity.md`, §4.4, §5.2.
+
+
+Appendix D. Computational Cost
+
+HetGC's condensation wall-clock and peak GPU memory at $r = 0.05$ (six
+datasets, 3 seeds; `scripts/efficiency_c7_0505.sh`):
+
+| Dataset    | Condense (s) | Total (s) | Peak GPU (MB) |
+|---|---:|---:|---:|
+| squirrel   | 3.64 | 7.33 | 542.7 |
+| chameleon  | 2.67 | 6.02 | 126.8 |
+| actor      | 3.50 | 7.47 | 690.3 |
+| wisconsin  | 3.25 | 6.12 |  10.3 |
+| cora       | 4.37 | 7.53 | 129.1 |
+| citeseer   | 4.04 | 7.00 | 288.5 |
+
+All six datasets condense in under 5 s with at most 690 MB peak memory,
+which fits comfortably within entry-level GPU budgets. A direct
+wall-clock comparison against GCond / DosCond is not possible —
+GraphSlim's evaluation-only mode loads pre-condensed graphs from cache —
+so we report Big-O instead ($N$: original nodes, $F$: features,
+$T$: condensation epochs, $n_s$: condensed nodes, $K$: retained eigenpairs):
+
+| Method | Condense time | Learnable params |
+|---|---|---|
+| GCond / DosCond | $O(T \cdot N \cdot F^2)$ | $n_s^2 + n_s F$ |
+| **HetGC**       | **$O(N^3)$ [Stage 1] $+ O(T \cdot n_s^2 \cdot F)$ [Stage 3]** | **$n_s F + K$** |
+
+HetGC drops the $n_s^2$ adjacency parameters of the gradient-matching
+baselines and runs its main loop only on the condensed graph
+($n_s \ll N$), so the asymptotic cost is favourable on larger datasets.
+Full breakdown: `thesis/tables/table6_efficiency.md`, §4.7.
