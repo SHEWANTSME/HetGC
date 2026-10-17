@@ -6,7 +6,7 @@
 	"image": "mcr.microsoft.com/devcontainers/base:noble",
 	"features": {
 		"ghcr.io/devcontainers/features/anaconda:1": {},
-		"ghcr.io/devcontainers/features/nvidia-cuda:2": {},
+		"ghcr.io/devcontainers/features/nvidia-cuda:3": {},
 		"ghcr.io/devcontainers/features/python:1": {},
 		"ghcr.io/raucha/devcontainer-features/pytorch:1": {},
 		"ghcr.io/devcontainers-extra/features/apt-get-packages:1": {},
